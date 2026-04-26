@@ -261,37 +261,55 @@ open class BarChartRenderer: BarLineScatterCandleBubbleRenderer
         let isStacked = dataSet.isStacked
         let stackSize = isStacked ? dataSet.stackSize : 1
         
-        for j in (0 ... buffer.indices.count - 1)
-        {
-            //            buffer[j] = CGRect(x: buffer[j].origin.x, y: buffer[j].origin.y, width: 50, height: buffer[j].width)
-            print("barDataSet j \(j)")
-            let barRect = buffer[j % 2 == 0 ? j + 1: j - 1]
-            
-            guard viewPortHandler.isInBoundsLeft(barRect.origin.x + barRect.size.width) else { continue }
-            guard viewPortHandler.isInBoundsRight(barRect.origin.x) else { break }
-            
-            
-            context.setFillColor(dataSet.color(atIndex: j).cgColor)
-            
-            
-            let cornerRadius =  CGSize(width: 500 , height: 500)
-            
-            let bezierPath = UIBezierPath(roundedRect: CGRect(x: barRect.origin.x, y: barRect.origin.y, width: barRect.width, height: barRect.height  +  (500)), byRoundingCorners:UIRectCorner.allCorners, cornerRadii: cornerRadius)
-            
-            let roundedPath = bezierPath.cgPath
-            
-            context.addPath(roundedPath)
-            context.fillPath()
-            
-            
-            
-            if drawBorder
-            {
-                context.setStrokeColor(borderColor.cgColor)
-                context.setLineWidth(borderWidth)
-                context.stroke(barRect)
+        for j in stride(from: 0, to: buffer.count, by: 2) {
+            // draw second first (to keep your visual swap behavior)
+            let firstIndex = j
+            let secondIndex = j + 1
+
+            if secondIndex < buffer.count {
+                for idx in [secondIndex, firstIndex] {
+                    let barRect = buffer[idx]
+                    guard viewPortHandler.isInBoundsLeft(barRect.origin.x + barRect.size.width) else { continue }
+                    guard viewPortHandler.isInBoundsRight(barRect.origin.x) else { break }
+
+                    context.setFillColor(dataSet.color(atIndex: idx).cgColor)
+                    let cornerRadius = CGSize(width: 500, height: 500)
+                    let bezierPath = UIBezierPath(
+                        roundedRect: CGRect(x: barRect.origin.x, y: barRect.origin.y, width: barRect.width, height: barRect.height + 500),
+                        byRoundingCorners: .allCorners,
+                        cornerRadii: cornerRadius
+                    )
+                    context.addPath(bezierPath.cgPath)
+                    context.fillPath()
+
+                    if drawBorder {
+                        context.setStrokeColor(borderColor.cgColor)
+                        context.setLineWidth(borderWidth)
+                        context.stroke(barRect)
+                    }
+                }
+            } else {
+                // odd last bar: draw normally
+                let barRect = buffer[firstIndex]
+                guard viewPortHandler.isInBoundsLeft(barRect.origin.x + barRect.size.width) else { continue }
+                guard viewPortHandler.isInBoundsRight(barRect.origin.x) else { break }
+
+                context.setFillColor(dataSet.color(atIndex: firstIndex).cgColor)
+                let cornerRadius = CGSize(width: 500, height: 500)
+                let bezierPath = UIBezierPath(
+                    roundedRect: CGRect(x: barRect.origin.x, y: barRect.origin.y, width: barRect.width, height: barRect.height + 500),
+                    byRoundingCorners: .allCorners,
+                    cornerRadii: cornerRadius
+                )
+                context.addPath(bezierPath.cgPath)
+                context.fillPath()
+
+                if drawBorder {
+                    context.setStrokeColor(borderColor.cgColor)
+                    context.setLineWidth(borderWidth)
+                    context.stroke(barRect)
+                }
             }
-        
         }
     }
     
